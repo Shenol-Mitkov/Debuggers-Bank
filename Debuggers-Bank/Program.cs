@@ -1,6 +1,7 @@
-﻿using System.Collections.Generic;
-using Debuggers_Bank.Entities;
+﻿using Debuggers_Bank.Entities;
+using Debuggers_Bank.Models;
 using Debuggers_Bank.Services;
+using System.Collections.Generic;
 
 namespace Debuggers_Bank
 {
@@ -17,15 +18,9 @@ namespace Debuggers_Bank
             adminService.CreateUser("user2", "test456");
             adminService.CreateUser("user3", "test789");
 
-            
-
             Menu DebuggersBank = new Menu(users);
 
             DebuggersBank.ShowMenu();
-
-
-
-
 
         }
     }
