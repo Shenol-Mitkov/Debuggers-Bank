@@ -13,6 +13,8 @@ namespace Debuggers_Bank
             AdminService adminService = new AdminService(users);
             AuthenticationService authenticationService = new AuthenticationService(users);
 
+            adminService.CreateDefaultUsers();
+
             Menu debuggersBank = new Menu(adminService, authenticationService);
             debuggersBank.ShowMenu();
 
