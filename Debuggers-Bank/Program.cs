@@ -14,13 +14,10 @@ namespace Debuggers_Bank
             AdminService adminService = new AdminService(users);
             AuthenticationService authenticationService = new AuthenticationService(users);
 
-            adminService.CreateUser("user1", "test123");
-            adminService.CreateUser("user2", "test456");
-            adminService.CreateUser("user3", "test789");
+            adminService.CreateDefaultUsers();
 
-            Menu DebuggersBank = new Menu(users);
-
-            DebuggersBank.ShowMenu();
+            Menu debuggersBank = new Menu(adminService, authenticationService);
+            debuggersBank.ShowMenu();
 
         }
     }

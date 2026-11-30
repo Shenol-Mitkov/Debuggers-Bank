@@ -1,14 +1,56 @@
-﻿namespace Debuggers_Bank.Entities
+﻿using Debuggers_Bank.Services;
+
+namespace Debuggers_Bank.Entities
 {
     internal class Menu
     {
-        private List<User> users;
+        private readonly AdminService adminService;
+        private readonly AuthenticationService authenticationService;
 
-        public Menu(List<User> userList)
+        public Menu(AdminService adminService, AuthenticationService authenticationService)
         {
-            users = userList;
+            this.adminService = adminService;
+            this.authenticationService = authenticationService;
         }
+
         public void ShowMenu()
+        {
+            while (true)
+            {
+                Console.Clear();
+                Console.WriteLine("==============================");
+                Console.WriteLine("       Debuggers Bank");
+                Console.WriteLine("==============================");
+                Console.WriteLine("1. Log in");
+                Console.WriteLine("2. Create a user");
+                Console.WriteLine("3. Exit");
+                Console.Write("Select an option: ");
+
+                switch (Console.ReadLine()?.Trim())
+                {
+                    case "1":
+                        if (PromptForLogin())
+                        {
+                            ShowBankMenu();
+                            return;
+                        }
+                        break;
+                    case "2":
+                        PromptToCreateUser();
+                        PauseForUser();
+                        break;
+                    case "3":
+                        Console.WriteLine("Thank you for using Debuggers Bank!");
+                        return;
+                    default:
+                        Console.WriteLine("Invalid option. Please select 1, 2 or 3.");
+                        PauseForUser();
+                        break;
+                }
+            }
+        }
+
+        private void ShowBankMenu()
         {
             while (true)
             {
@@ -52,10 +94,51 @@
                         Console.ReadKey(); 
                         return;
                     default:
-                        Console.WriteLine("Invalid option. Please select 1, 2, 3 or 4.");
+                        Console.WriteLine("Invalid option. Please select 1, 2, 3, 4 or 5.");
                         PauseForUser();
                         break;
                 }
+            }
+        }
+
+        private void PromptToCreateUser()
+        {
+            Console.Clear();
+            Console.WriteLine("Create a user");
+            Console.Write("Username: ");
+            string username = Console.ReadLine() ?? string.Empty;
+            Console.Write("Password: ");
+            string password = Console.ReadLine() ?? string.Empty;
+
+            adminService.CreateUser(username, password);
+        }
+
+        private bool PromptForLogin()
+        {
+            while (true)
+            {
+                Console.Clear();
+                Console.WriteLine("       Debuggers Bank");
+                Console.WriteLine("==============================");
+                Console.Write("Username (or 'back' to return): ");
+                string username = Console.ReadLine()?.Trim() ?? string.Empty;
+
+                if (string.Equals(username, "back", StringComparison.OrdinalIgnoreCase))
+                {
+                    return false;
+                }
+
+                Console.Write("Password: ");
+                string password = Console.ReadLine() ?? string.Empty;
+
+                if (authenticationService.Login(username, password))
+                {
+                    return true;
+                }
+
+                Console.WriteLine("Invalid username or password, or account is locked.");
+                Console.WriteLine("Press Enter to try again...");
+                Console.ReadLine();
             }
         }
 
