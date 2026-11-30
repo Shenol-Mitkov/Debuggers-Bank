@@ -29,14 +29,14 @@ namespace Debuggers_Bank.Entities
                 switch (Console.ReadLine()?.Trim())
                 {
                     case "1":
-                        if (Login())
+                        if (PromptForLogin())
                         {
                             ShowBankMenu();
                             return;
                         }
                         break;
                     case "2":
-                        CreateUser();
+                        PromptToCreateUser();
                         PauseForUser();
                         break;
                     case "3":
@@ -101,25 +101,19 @@ namespace Debuggers_Bank.Entities
             }
         }
 
-        private void CreateUser()
+        private void PromptToCreateUser()
         {
             Console.Clear();
-            Console.WriteLine("       Create a user");
+            Console.WriteLine("Create a user");
             Console.Write("Username: ");
             string username = Console.ReadLine() ?? string.Empty;
             Console.Write("Password: ");
             string password = Console.ReadLine() ?? string.Empty;
 
-            if (adminService.UsernameExists(username))
-            {
-                Console.WriteLine("Username already exists!");
-                return;
-            }
-
             adminService.CreateUser(username, password);
         }
 
-        private bool Login()
+        private bool PromptForLogin()
         {
             while (true)
             {
