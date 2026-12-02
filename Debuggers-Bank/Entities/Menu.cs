@@ -19,6 +19,7 @@ namespace Debuggers_Bank.Entities
             this.loanService = loanService;
         }
 
+        // Shows the pre-login options and opens the banking menu after successful authentication.
         public void ShowMenu()
         {
             while (true)
@@ -56,6 +57,7 @@ namespace Debuggers_Bank.Entities
             }
         }
 
+        // Routes each logged-in user's selection to the corresponding account or loan operation.
         private void ShowBankMenu()
         {
             while (true)
@@ -113,6 +115,7 @@ namespace Debuggers_Bank.Entities
             }
         }
 
+        // Uses the selected account balance as assets, checks eligibility, then deposits approved funds.
         private void PromptForLoan()
         {
             Console.WriteLine("Loan application");
@@ -157,6 +160,7 @@ namespace Debuggers_Bank.Entities
             }
         }
 
+        // Re-prompts until the user enters a valid amount that is zero or greater.
         private static decimal ReadNonNegativeAmount(string prompt)
         {
             while (true)
@@ -171,6 +175,7 @@ namespace Debuggers_Bank.Entities
             }
         }
 
+        // Re-prompts until the user enters a valid amount greater than zero.
         private static decimal ReadPositiveAmount(string prompt)
         {
             while (true)
@@ -185,6 +190,7 @@ namespace Debuggers_Bank.Entities
             }
         }
 
+        // Collects credentials and delegates user validation and creation to AdminService.
         private void PromptToCreateUser()
         {
             Console.Clear();
@@ -197,6 +203,7 @@ namespace Debuggers_Bank.Entities
             adminService.CreateUser(username, password);
         }
 
+        // Collects credentials and retries until login succeeds or the user returns to the previous menu.
         private bool PromptForLogin()
         {
             while (true)
@@ -226,6 +233,7 @@ namespace Debuggers_Bank.Entities
             }
         }
 
+        // Keeps operation results visible until the user is ready to return to the menu.
         private static void PauseForUser()
         {
             Console.WriteLine();

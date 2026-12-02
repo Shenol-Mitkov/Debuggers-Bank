@@ -8,6 +8,7 @@ namespace Debuggers_Bank.Entities
 {
     internal partial class Accounts
     {
+        // Collects and validates account details before adding the new account to the shared list.
         public static void CreateAccount()
         {
             Console.Write("Would you like to create a new account? (y/n) ");
@@ -55,6 +56,7 @@ namespace Debuggers_Bank.Entities
             Console.WriteLine();
         }
 
+        // Returns an account balance for loan calculations, or false if the ID or balance is invalid.
         public static bool TryGetAccountBalance(int accountId, out decimal balance)
         {
             Accounts? account = UserAccounts.Find(account => account._id == accountId);
@@ -72,6 +74,7 @@ namespace Debuggers_Bank.Entities
             return true;
         }
 
+        // Adds approved loan funds to the selected account after checking the amount and overflow.
         public static bool DepositLoan(int accountId, decimal amount)
         {
             if (amount <= 0 || !TryGetAccountBalance(accountId, out decimal balance))
@@ -96,7 +99,7 @@ namespace Debuggers_Bank.Entities
             return true;
         }
 
-        //Function to display the details of all accounts
+        // Displays each account's name, balance, and ID so the user can choose an account.
         public static void ShowAccounts()
         {
             if (UserAccounts.Count == 0)
@@ -115,6 +118,7 @@ namespace Debuggers_Bank.Entities
         }
 
 
+        // Validates both accounts and the transfer amount before updating balances and recording history.
         public static void TransferMoney()
 
         {
@@ -193,6 +197,7 @@ namespace Debuggers_Bank.Entities
                 $"from account {sourceId} to account {destinationId}.");
         }
 
+        // Prints the recorded transfers, or explains when there are none to display.
         public static void ShowTransactionHistory()
         {
             if (TransactionHistory.Count == 0)
