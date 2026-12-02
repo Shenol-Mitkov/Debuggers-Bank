@@ -55,6 +55,47 @@ namespace Debuggers_Bank.Entities
             Console.WriteLine();
         }
 
+        public static bool TryGetAccountBalance(int accountId, out decimal balance)
+        {
+            Accounts? account = UserAccounts.Find(account => account._id == accountId);
+            if (account is null ||
+                !decimal.TryParse(
+                    account._accountBalance.ToString("R", CultureInfo.InvariantCulture),
+                    NumberStyles.Float,
+                    CultureInfo.InvariantCulture,
+                    out balance))
+            {
+                balance = 0;
+                return false;
+            }
+
+            return true;
+        }
+
+        public static bool DepositLoan(int accountId, decimal amount)
+        {
+            if (amount <= 0 || !TryGetAccountBalance(accountId, out decimal balance))
+            {
+                return false;
+            }
+
+            Accounts account = UserAccounts.Find(account => account._id == accountId)!;
+            if (amount > decimal.MaxValue - balance)
+            {
+                return false;
+            }
+
+            decimal updatedBalance = balance + amount;
+            double updatedBalanceAsDouble = (double)updatedBalance;
+            if (!double.IsFinite(updatedBalanceAsDouble))
+            {
+                return false;
+            }
+
+            account._accountBalance = updatedBalanceAsDouble;
+            return true;
+        }
+
         //Function to display the details of all accounts
         public static void ShowAccounts()
         {

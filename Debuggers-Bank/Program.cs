@@ -13,10 +13,11 @@ namespace Debuggers_Bank
             List<User> users = new List<User>();
             AdminService adminService = new AdminService(users);
             AuthenticationService authenticationService = new AuthenticationService(users);
+            LoanService loanService = new LoanService();
 
             adminService.CreateDefaultUsers();
 
-            Menu debuggersBank = new Menu(adminService, authenticationService);
+            Menu debuggersBank = new Menu(adminService, authenticationService, loanService);
             debuggersBank.ShowMenu();
 
         }

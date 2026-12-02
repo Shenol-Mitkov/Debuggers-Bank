@@ -7,6 +7,21 @@ namespace Debuggers_Bank.Services
     internal class LoanService
     {
         private const decimal LoanMultiplier = 3m;
+        private const decimal InterestRateThreshold = 10_000m;
+        private const decimal StandardInterestRate = 0.05m;
+        private const decimal HighInterestRate = 0.07m;
+
+        public decimal CalculateInterestRate(decimal requestedLoan)
+        {
+            if (requestedLoan <= 0)
+            {
+                throw new ArgumentException("Requested loan must be greater than zero.");
+            }
+
+            return requestedLoan <= InterestRateThreshold
+                ? StandardInterestRate
+                : HighInterestRate;
+        }
 
         // Calculate the maximum total debt
         public decimal CalculateMaximumDebt(decimal totalAssets)

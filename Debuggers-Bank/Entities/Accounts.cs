@@ -13,6 +13,7 @@ namespace Debuggers_Bank.Entities
         {
             new Accounts("Main account", 1000, 1);
             new Accounts("Travel Account", 2500, 2);
+            
         }
 
         private readonly int _id;

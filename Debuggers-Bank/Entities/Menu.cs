@@ -1,4 +1,5 @@
 ﻿using Debuggers_Bank.Services;
+using System.Globalization;
 
 namespace Debuggers_Bank.Entities
 {
@@ -6,11 +7,16 @@ namespace Debuggers_Bank.Entities
     {
         private readonly AdminService adminService;
         private readonly AuthenticationService authenticationService;
+        private readonly LoanService loanService;
 
-        public Menu(AdminService adminService, AuthenticationService authenticationService)
+        public Menu(
+            AdminService adminService,
+            AuthenticationService authenticationService,
+            LoanService loanService)
         {
             this.adminService = adminService;
             this.authenticationService = authenticationService;
+            this.loanService = loanService;
         }
 
         public void ShowMenu()
@@ -62,7 +68,8 @@ namespace Debuggers_Bank.Entities
                 Console.WriteLine("2. Show all accounts");
                 Console.WriteLine("3. Transfer money between accounts");
                 Console.WriteLine("4. Show transaction history");
-                Console.WriteLine("5. Exit");
+                Console.WriteLine("5. Apply for a loan");
+                Console.WriteLine("6. Exit");
                 Console.WriteLine("==============================");
                 Console.Write("Select an option: ");
 
@@ -90,14 +97,91 @@ namespace Debuggers_Bank.Entities
                         break;
                     case "5":
                         Console.Clear();
+                        PromptForLoan();
+                        PauseForUser();
+                        break;
+                    case "6":
+                        Console.Clear();
                         Console.WriteLine("Thank you for using Debuggers Bank!");
                         Console.ReadKey(); 
                         return;
                     default:
-                        Console.WriteLine("Invalid option. Please select 1, 2, 3, 4 or 5.");
+                        Console.WriteLine("Invalid option. Please select 1, 2, 3, 4, 5 or 6.");
                         PauseForUser();
                         break;
                 }
+            }
+        }
+
+        private void PromptForLoan()
+        {
+            Console.WriteLine("Loan application");
+            Accounts.ShowAccounts();
+
+            int accountId;
+            decimal totalAssets;
+            while (true)
+            {
+                Console.Write("Enter the ID of the account for the loan: ");
+                if (int.TryParse(Console.ReadLine(), out accountId) &&
+                    Accounts.TryGetAccountBalance(accountId, out totalAssets))
+                {
+                    break;
+                }
+
+                Console.WriteLine("Enter a valid account ID from the list.");
+            }
+
+            Console.WriteLine($"Assets in the selected account: {totalAssets.ToString("F2", CultureInfo.CurrentCulture)} Kr");
+            decimal existingDebt = ReadNonNegativeAmount("Enter your existing debt: ");
+            decimal requestedLoan = ReadPositiveAmount("Enter the requested loan amount: ");
+
+            decimal availableLoan = loanService.CalculateAvailableLoan(totalAssets, existingDebt);
+            Console.WriteLine($"Available borrowing capacity: {availableLoan.ToString("F2", CultureInfo.CurrentCulture)} Kr");
+
+            if (loanService.CanApproveLoan(totalAssets, existingDebt, requestedLoan))
+            {
+                decimal interestRate = loanService.CalculateInterestRate(requestedLoan);
+                if (Accounts.DepositLoan(accountId, requestedLoan))
+                {
+                    Console.WriteLine($"Your loan is approved at an annual interest rate of {interestRate:P0}, and the funds have been added to the selected account.");
+                }
+                else
+                {
+                    Console.WriteLine("The loan was approved, but the funds could not be added to the account.");
+                }
+            }
+            else
+            {
+                Console.WriteLine("Your loan request cannot be approved.");
+            }
+        }
+
+        private static decimal ReadNonNegativeAmount(string prompt)
+        {
+            while (true)
+            {
+                Console.Write(prompt);
+                if (decimal.TryParse(Console.ReadLine(), NumberStyles.Number, CultureInfo.CurrentCulture, out decimal amount) && amount >= 0)
+                {
+                    return amount;
+                }
+
+                Console.WriteLine("Enter a valid non-negative amount.");
+            }
+        }
+
+        private static decimal ReadPositiveAmount(string prompt)
+        {
+            while (true)
+            {
+                Console.Write(prompt);
+                if (decimal.TryParse(Console.ReadLine(), NumberStyles.Number, CultureInfo.CurrentCulture, out decimal amount) && amount > 0)
+                {
+                    return amount;
+                }
+
+                Console.WriteLine("Enter a valid amount greater than zero.");
             }
         }
 
