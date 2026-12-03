@@ -14,7 +14,7 @@ namespace Debuggers_Bank.Entities
         {
             new Accounts("Main account", 1000, 1);
             new Accounts("Investment Account", 3120, 2);
-            new Accounts("Travel Account", 2500, 3);
+            new TravelAccount("Travel Account", 2500, 3);
             
             
         }
@@ -32,6 +32,18 @@ namespace Debuggers_Bank.Entities
             UserAccounts.Add(this);
         }
 
+        private sealed class TravelAccount : Accounts
+        {
+            public TravelAccount(string accountName, double accountBalance, int id)
+                : base(accountName, accountBalance, id)
+            {
+            }
+
+            public override void ShowAccountBalance()
+            {
+                AccountCurrencyConvert();
+            }
+        }
 
         private sealed record Transaction(DateTimeOffset Timestamp, int FromAccountId, string FromAccountName, int ToAccountId, string ToAccountName, double Amount);
 

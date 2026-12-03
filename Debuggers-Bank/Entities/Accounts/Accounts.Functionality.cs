@@ -20,12 +20,16 @@ namespace Debuggers_Bank.Entities
             foreach (Accounts account in UserAccounts)
             {
                 Console.WriteLine($"Account Name: {account.AccountName}");
-                Console.WriteLine($"Account Balance: {account._accountBalance.ToString("F2", CultureInfo.InvariantCulture)} Kr");
+                account.ShowAccountBalance();
                 Console.WriteLine($"Account ID: {account._id}");
                 Console.WriteLine();
             }
         }
 
+        public virtual void ShowAccountBalance()
+        {
+            Console.WriteLine($"Account Balance: {_accountBalance.ToString("F2", CultureInfo.InvariantCulture)} Kr");
+        }
 
         // Collects and validates account details before adding the new account to the shared list.
         public static void CreateAccount()
