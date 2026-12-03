@@ -134,6 +134,10 @@ namespace Debuggers_Bank.Entities
                 $"from account {sourceId} to account {destinationId}.");
         }
 
+        public virtual void ShowAccountBalance()
+        {
+            Console.WriteLine($"Account Balance: {_accountBalance.ToString("F2", CultureInfo.InvariantCulture)} Kr");
+        }
 
         public void AccountCurrencyConvert()
         {

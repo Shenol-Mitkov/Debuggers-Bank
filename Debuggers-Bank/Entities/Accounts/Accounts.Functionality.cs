@@ -26,10 +26,7 @@ namespace Debuggers_Bank.Entities
             }
         }
 
-        public virtual void ShowAccountBalance()
-        {
-            Console.WriteLine($"Account Balance: {_accountBalance.ToString("F2", CultureInfo.InvariantCulture)} Kr");
-        }
+       
 
         // Collects and validates account details before adding the new account to the shared list.
         public static void CreateAccount()
