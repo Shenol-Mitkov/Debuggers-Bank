@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
 
+
 namespace Debuggers_Bank.Entities
 {
     internal partial class Accounts
@@ -12,7 +13,9 @@ namespace Debuggers_Bank.Entities
         static Accounts()
         {
             new Accounts("Main account", 1000, 1);
-            new Accounts("Travel Account", 2500, 2);
+            new Accounts ("Investment Account", 3120, 2);
+            new Accounts("Travel Account", 2500, 3);
+            
             
         }
 
