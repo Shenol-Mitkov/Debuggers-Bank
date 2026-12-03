@@ -227,7 +227,7 @@ namespace Debuggers_Bank.Entities
                     return true;
                 }
 
-                Console.WriteLine("Invalid username or password, or account is locked.");
+                
                 Console.WriteLine("Press Enter to try again...");
                 Console.ReadLine();
             }
