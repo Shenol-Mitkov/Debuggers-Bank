@@ -31,12 +31,14 @@ namespace Debuggers_Bank.Services
             User? user = FindUser(username);
             if (user == null)
             {
+                Console.WriteLine("Username not found!");
                 return false;
             }
             
 
             if (user.IsLocked == true) 
             {
+                Console.WriteLine("Your account is locked. Please restart the program.");
                 return false;
             }
             
@@ -47,11 +49,18 @@ namespace Debuggers_Bank.Services
             }
             else
             {
+                Console.WriteLine("Incorrect password!");
                 user.FailedLoginAttempts++;
                 if (user.FailedLoginAttempts >= 3)
                 {
+                    Console.WriteLine("Your account is now locked!");
                     user.IsLocked = true;
                     
+                }
+                else
+                {
+                    int remainingAttempts = 3 - user.FailedLoginAttempts;
+                    Console.WriteLine($"You have {remainingAttempts} attempts remaining.");
                 }
                 
             }
