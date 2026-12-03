@@ -13,7 +13,7 @@ namespace Debuggers_Bank.Entities
         static Accounts()
         {
             new Accounts("Main account", 1000, 1);
-            new Accounts ("Investment Account", 3120, 2);
+            new Accounts("Investment Account", 3120, 2);
             new Accounts("Travel Account", 2500, 3);
             
             
