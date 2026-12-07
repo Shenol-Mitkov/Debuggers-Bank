@@ -34,7 +34,7 @@ namespace Debuggers_Bank.Services
             CreateUser("Farid", "farid 123");
         }
 
-        public void CreateUser(string username, string passwordhash)
+        public void CreateUser(string username, string password)
         {
             if (string.IsNullOrWhiteSpace(username))
             {
@@ -42,7 +42,7 @@ namespace Debuggers_Bank.Services
                 return;
             }
 
-            if (string.IsNullOrWhiteSpace(passwordhash))
+            if (string.IsNullOrWhiteSpace(password))
             {
                 Console.WriteLine("Password cannot be empty!");
                 return;
@@ -53,7 +53,7 @@ namespace Debuggers_Bank.Services
                 Console.WriteLine("Username already exists!");
                 return;
             }
-            User user = new User(username, passwordhash);
+            User user = new User(username, password);
             users.Add(user);
 
             Console.WriteLine("User created successfully!");
