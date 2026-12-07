@@ -26,7 +26,7 @@ namespace Debuggers_Bank.Entities
             }
         }
 
-       
+
 
         // Collects and validates account details before adding the new account to the shared list.
         public static void CreateAccount()
@@ -76,6 +76,57 @@ namespace Debuggers_Bank.Entities
             Console.WriteLine();
         }
 
+        // Moves money from one account to another right now.
+        // Returns true if the transfer worked, false if it did not.
+        // "out message" is a way to send a text back to the caller, so the caller can print it.
+        // Used by ScheduledTransactionService.
+        public static bool TryTransfer(int sourceId, int destinationId, double amount, out string message)
+        {
+            // You cannot send money to the same account.
+            if (sourceId == destinationId)
+            {
+                message = "The source and destination accounts must be different.";
+                return false;
+            }
+
+            // Find the account objects that have these IDs.
+            // Find returns null if no account has that ID.
+            Accounts? source = UserAccounts.Find(account => account._id == sourceId);
+            Accounts? destination = UserAccounts.Find(account => account._id == destinationId);
+
+            if (source is null)
+            {
+                message = "The source account could not be found.";
+                return false;
+            }
+
+            if (destination is null)
+            {
+                message = "The destination account could not be found.";
+                return false;
+            }
+
+            if (amount <= 0 || double.IsNaN(amount) || double.IsInfinity(amount))
+            {
+                message = "Enter a valid positive transfer amount.";
+                return false;
+            }
+
+            if (source._accountBalance < amount)
+            {
+                message = "Insufficient balance in the source account.";
+                return false;
+            }
+
+            source._accountBalance -= amount;
+            destination._accountBalance += amount;
+
+            TransactionHistory.Add(new Transaction(DateTimeOffset.Now, source._id, source.AccountName, destination._id, destination.AccountName, amount));
+
+            message = $"Successfully transferred {amount.ToString("F2", CultureInfo.InvariantCulture)} Kr " +
+                      $"from account {sourceId} to account {destinationId}.";
+            return true;
+        }
 
         // Prints the recorded transfers, or explains when there are none to display.
         public static void ShowTransactionHistory()
