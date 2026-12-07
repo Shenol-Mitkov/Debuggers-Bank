@@ -7,14 +7,14 @@ namespace Debuggers_Bank.Entities
     internal class User
     {
         public string Username { get; set; }
-        public string PasswordHash { get; set; }
+        public string Password { get; set; }
         public int FailedLoginAttempts { get; set; }
         public bool IsLocked { get; set; }
 
-            public User(string username, string passwordhash)
+            public User(string username, string password)
             {
             Username = username;
-            PasswordHash = passwordhash;
+            Password = password;
             FailedLoginAttempts = 0;
             IsLocked = false;
             }

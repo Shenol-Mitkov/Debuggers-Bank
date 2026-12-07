@@ -42,7 +42,7 @@ namespace Debuggers_Bank.Services
                 return false;
             }
             
-            if (user.PasswordHash == password)
+            if (user.Password == password)
             {
                 user.FailedLoginAttempts = 0;
                 return true;
