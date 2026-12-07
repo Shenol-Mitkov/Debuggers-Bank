@@ -6,7 +6,7 @@ namespace Debuggers_Bank.Services
 {
     internal class LoanService
     {
-        private const decimal LoanMultiplier = 3m;
+        private const decimal LoanMultiplier = 5m;
         private const decimal InterestRateThreshold = 10_000m;
         private const decimal StandardInterestRate = 0.05m;
         private const decimal HighInterestRate = 0.07m;
