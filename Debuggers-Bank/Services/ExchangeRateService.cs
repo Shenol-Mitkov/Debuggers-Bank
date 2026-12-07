@@ -1,4 +1,5 @@
-﻿using Debuggers_Bank.Models;
+﻿using Debuggers_Bank.Entities;
+using Debuggers_Bank.Models;
 using System;
 using System.Collections.Generic;
 using System.Text;
@@ -9,11 +10,19 @@ namespace Debuggers_Bank.Services
     {
         private readonly Dictionary<(string From, string To), ExchangeRate> _exchangeRates = new();
 
+        // Only admins and the owner may change exchange rates.
         public void UpdateExchangeRate(
+            User user,
             string fromCurrency,
             string toCurrency,
             decimal rate)
         {
+            // Role check: customers are not allowed to change rates.
+            if (user.Role != UserRole.Admin && user.Role != UserRole.Owner)
+            {
+                throw new UnauthorizedAccessException("Only an admin or the owner can update exchange rates.");
+            }
+
             if (string.IsNullOrWhiteSpace(fromCurrency) ||
                 string.IsNullOrWhiteSpace(toCurrency))
             {

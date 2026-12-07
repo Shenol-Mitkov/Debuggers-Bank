@@ -5,103 +5,100 @@ using Debuggers_Bank.Entities;
 
 namespace Debuggers_Bank.Services
 {
-    // Queues transfers and processes all pending ones every 15 minutes,
-    // so the bank controls when money actually moves.
-    internal class ScheduledTransactionService : IDisposable
+    // This class keeps a list of transfers and runs them every 15 minutes.
+    // Instead of moving money right away, a transfer is put in a waiting list first.
+    internal class ScheduledTransactionService
     {
-        public static readonly TimeSpan ProcessingInterval = TimeSpan.FromMinutes(15);
+        // How often the waiting transfers are processed.
+        // TimeSpan is a .NET type that stores a length of time. FromMinutes(15) means 15 minutes.
+        private static readonly TimeSpan Interval = TimeSpan.FromMinutes(15);
 
-        private readonly Queue<PendingTransaction> _pending = new Queue<PendingTransaction>();
-        private readonly object _lock = new object();
-        private readonly Action<string>? _log;
-        private Timer? _timer;
+        // The list of transfers that are waiting to be processed.
+        private readonly List<PendingTransfer> waitingTransfers = new List<PendingTransfer>();
 
-        // log receives one line per processed transaction. Pass null to stay silent.
-        public ScheduledTransactionService(Action<string>? log = null)
+        // A lock stops two parts of the code from changing the list at the same time.
+        // The timer runs on its own thread, so this is needed.
+        private readonly object listLock = new object();
+
+        // The timer calls ProcessWaitingTransfers every 15 minutes.
+        // It is null until Start() is called.
+        private Timer? timer;
+
+        // Adds a transfer to the waiting list. It is NOT executed yet.
+        public void Schedule(int fromAccountId, int toAccountId, double amount)
         {
-            _log = log;
-        }
+            PendingTransfer transfer = new PendingTransfer();
+            transfer.FromAccountId = fromAccountId;
+            transfer.ToAccountId = toAccountId;
+            transfer.Amount = amount;
+            transfer.CreatedAt = DateTime.Now;
 
-        public int PendingCount
-        {
-            get
+            // "lock" lets only one thread at a time enter this block.
+            lock (listLock)
             {
-                lock (_lock)
-                {
-                    return _pending.Count;
-                }
+                waitingTransfers.Add(transfer);
             }
         }
 
-        // Adds a transfer to the queue. It is not executed until the next processing run.
-        public void Schedule(int sourceId, int destinationId, double amount)
+        // Starts the timer. After 15 minutes it will process the waiting transfers,
+        // and then again every 15 minutes after that.
+        public void Start(User user)
         {
-            if (sourceId == destinationId)
+            // Role check: only the bank owner may decide when transactions run.
+            // If the user is not the owner, we stop here and throw an error.
+            if (user.Role != UserRole.Owner)
             {
-                throw new ArgumentException("The source and destination accounts must be different.");
+                throw new UnauthorizedAccessException("Only the bank owner can start the scheduler.");
             }
 
-            if (amount <= 0 || double.IsNaN(amount) || double.IsInfinity(amount))
-            {
-                throw new ArgumentException("Transfer amount must be a positive number.");
-            }
-
-            lock (_lock)
-            {
-                _pending.Enqueue(new PendingTransaction(sourceId, destinationId, amount, DateTimeOffset.Now));
-            }
-        }
-
-        // Starts the 15-minute processing cycle. The first run happens after one interval.
-        public void Start()
-        {
-            if (_timer is not null)
+            // If the timer already exists, do nothing so we don't start two timers.
+            if (timer != null)
             {
                 return;
             }
 
-            _timer = new Timer(_ => ProcessPending(), null, ProcessingInterval, ProcessingInterval);
+            // new Timer(method to call, state, first delay, repeat delay)
+            // The "_" means "we don't need the state object", so it is ignored.
+            timer = new Timer(_ => ProcessWaitingTransfers(), null, Interval, Interval);
         }
 
-        public void Stop()
+        // Runs all waiting transfers now and then clears the list.
+        // Returns a list of text lines, one per transfer, showing what happened.
+        public List<string> ProcessWaitingTransfers()
         {
-            _timer?.Dispose();
-            _timer = null;
-        }
+            List<string> results = new List<string>();
 
-        // Executes every pending transaction now and returns one result line per transaction.
-        // Transactions that fail (for example, insufficient funds) are removed from the queue and reported.
-        public IReadOnlyList<string> ProcessPending()
-        {
-            List<PendingTransaction> batch;
-            lock (_lock)
+            lock (listLock)
             {
-                batch = new List<PendingTransaction>(_pending);
-                _pending.Clear();
-            }
+                // Go through each waiting transfer one by one.
+                foreach (PendingTransfer transfer in waitingTransfers)
+                {
+                    // TryTransfer returns true if it worked.
+                    // "out message" gives us back the text message from TryTransfer.
+                    bool success = Accounts.TryTransfer(
+                        transfer.FromAccountId,
+                        transfer.ToAccountId,
+                        transfer.Amount,
+                        out string message);
 
-            var results = new List<string>(batch.Count);
-            foreach (PendingTransaction transaction in batch)
-            {
-                bool success = Accounts.TryTransfer(
-                    transaction.SourceId,
-                    transaction.DestinationId,
-                    transaction.Amount,
-                    out string message);
+                    results.Add(message);
+                }
 
-                string line = $"[{DateTimeOffset.Now:HH:mm}] (scheduled {transaction.ScheduledAt:HH:mm}) {message}";
-                results.Add(line);
-                _log?.Invoke(line);
+                // All waiting transfers have been handled, so empty the list.
+                waitingTransfers.Clear();
             }
 
             return results;
         }
+    }
 
-        public void Dispose()
-        {
-            Stop();
-        }
-
-        private sealed record PendingTransaction(int SourceId, int DestinationId, double Amount, DateTimeOffset ScheduledAt);
+    // A small class that holds the information about one waiting transfer.
+    // It only stores data. It has no methods, just fields.
+    internal class PendingTransfer
+    {
+        public int FromAccountId;
+        public int ToAccountId;
+        public double Amount;
+        public DateTime CreatedAt;
     }
 }

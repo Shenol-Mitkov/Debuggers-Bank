@@ -75,17 +75,23 @@ namespace Debuggers_Bank.Entities
             }
         }
 
-        // Performs a transfer immediately. Used by the menu and by ScheduledTransactionService.
+        // Moves money from one account to another right now.
+        // Returns true if the transfer worked, false if it did not.
+        // "out message" is a way to send a text back to the caller, so the caller can print it.
         public static bool TryTransfer(int sourceId, int destinationId, double amount, out string message)
         {
+            // Only one thread at a time can change balances (the scheduler runs on its own thread).
             lock (Gate)
             {
+                // You cannot send money to the same account.
                 if (sourceId == destinationId)
                 {
                     message = "The source and destination accounts must be different.";
                     return false;
                 }
 
+                // Find the account objects that have these IDs.
+                // Find returns null if no account has that ID.
                 Accounts? source = UserAccounts.Find(account => account._id == sourceId);
                 Accounts? destination = UserAccounts.Find(account => account._id == destinationId);
 
