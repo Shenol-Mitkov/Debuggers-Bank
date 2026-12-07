@@ -1,13 +1,15 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Globalization;
-using System.Security.Cryptography.X509Certificates;
 using System.Text;
 
 namespace Debuggers_Bank.Entities
 {
     internal partial class Accounts
     {
+        // Guards balances and history, since scheduled transfers run on a timer thread.
+        private static readonly object Gate = new object();
+
         public static void CreateAccount()
         {
             Console.Write("Would you like to create a new account? (y/n) ");
@@ -73,9 +75,56 @@ namespace Debuggers_Bank.Entities
             }
         }
 
+        // Performs a transfer immediately. Used by the menu and by ScheduledTransactionService.
+        public static bool TryTransfer(int sourceId, int destinationId, double amount, out string message)
+        {
+            lock (Gate)
+            {
+                if (sourceId == destinationId)
+                {
+                    message = "The source and destination accounts must be different.";
+                    return false;
+                }
+
+                Accounts? source = UserAccounts.Find(account => account._id == sourceId);
+                Accounts? destination = UserAccounts.Find(account => account._id == destinationId);
+
+                if (source is null)
+                {
+                    message = "The source account could not be found.";
+                    return false;
+                }
+
+                if (destination is null)
+                {
+                    message = "The destination account could not be found.";
+                    return false;
+                }
+
+                if (amount <= 0 || double.IsNaN(amount) || double.IsInfinity(amount))
+                {
+                    message = "Enter a valid positive transfer amount.";
+                    return false;
+                }
+
+                if (source._accountBalance < amount)
+                {
+                    message = "Insufficient balance in the source account.";
+                    return false;
+                }
+
+                source._accountBalance -= amount;
+                destination._accountBalance += amount;
+
+                TransactionHistory.Add(new Transaction(DateTimeOffset.Now, source._id, source.AccountName, destination._id, destination.AccountName, amount));
+
+                message = $"Successfully transferred {amount.ToString("F2", CultureInfo.InvariantCulture)} Kr " +
+                          $"from account {sourceId} to account {destinationId}.";
+                return true;
+            }
+        }
 
         public static void TransferMoney()
-
         {
             if (UserAccounts.Count < 2)
             {
@@ -99,57 +148,19 @@ namespace Debuggers_Bank.Entities
                 return;
             }
 
-            Accounts? source = UserAccounts.Find(account => account._id == sourceId);
-            Accounts? destination = UserAccounts.Find(account => account._id == destinationId);
-
-            if (source is null)
-            {
-                Console.WriteLine("The source account could not be found.");
-                return;
-            }
-
-            if (destination is null)
-            {
-                Console.WriteLine("The destination account could not be found.");
-                return;
-            }
-
-            if (source == destination)
-            {
-                Console.WriteLine("The source and destination accounts must be different.");
-                return;
-            }
-
             Console.Write("Enter an amount to transfer: ");
             if (!double.TryParse(
                     Console.ReadLine(),
                     NumberStyles.AllowDecimalPoint | NumberStyles.AllowLeadingWhite | NumberStyles.AllowTrailingWhite,
                     CultureInfo.InvariantCulture,
-                    out double amount) ||
-                amount <= 0 ||
-                double.IsNaN(amount) ||
-                double.IsInfinity(amount))
+                    out double amount))
             {
                 Console.WriteLine("Enter a valid positive transfer amount.");
                 return;
             }
 
-            if (source._accountBalance < amount)
-            {
-                Console.WriteLine("Insufficient balance in the source account.");
-                return;
-            }
-
-            source._accountBalance -= amount;
-            destination._accountBalance += amount;
-
-            TransactionHistory.Add(new Transaction(DateTimeOffset.Now, source._id, source.AccountName, destination._id, destination.AccountName, amount));
-
-            
-
-            Console.WriteLine(
-                $"Successfully transferred {amount.ToString("F2", CultureInfo.InvariantCulture)} Kr " +
-                $"from account {sourceId} to account {destinationId}.");
+            TryTransfer(sourceId, destinationId, amount, out string message);
+            Console.WriteLine(message);
         }
 
         public static void ShowTransactionHistory()
