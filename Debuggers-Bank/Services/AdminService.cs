@@ -27,6 +27,13 @@ namespace Debuggers_Bank.Services
             return false;
         }
 
+        public void CreateDefaultUsers()
+        {
+            CreateUser("Shenol", "shenol123");
+            CreateUser("Omar", "omar123");
+            CreateUser("Farid", "farid 123");
+        }
+
         public void CreateUser(string username, string passwordhash)
         {
             if (string.IsNullOrWhiteSpace(username))

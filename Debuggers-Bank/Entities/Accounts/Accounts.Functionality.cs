@@ -10,6 +10,28 @@ namespace Debuggers_Bank.Entities
         // Guards balances and history, since scheduled transfers run on a timer thread.
         private static readonly object Gate = new object();
 
+
+        // Displays each account's name, balance, and ID so the user can choose an account.
+        public static void ShowAccounts()
+        {
+            if (UserAccounts.Count == 0)
+            {
+                Console.WriteLine("No accounts have been created.");
+                return;
+            }
+
+            foreach (Accounts account in UserAccounts)
+            {
+                Console.WriteLine($"Account Name: {account.AccountName}");
+                account.ShowAccountBalance();
+                Console.WriteLine($"Account ID: {account._id}");
+                Console.WriteLine();
+            }
+        }
+
+
+
+        // Collects and validates account details before adding the new account to the shared list.
         public static void CreateAccount()
         {
             Console.Write("Would you like to create a new account? (y/n) ");
@@ -57,27 +79,10 @@ namespace Debuggers_Bank.Entities
             Console.WriteLine();
         }
 
-        //Function to display the details of all accounts
-        public static void ShowAccounts()
-        {
-            if (UserAccounts.Count == 0)
-            {
-                Console.WriteLine("No accounts have been created.");
-                return;
-            }
-
-            foreach (Accounts account in UserAccounts)
-            {
-                Console.WriteLine($"Account Name: {account.AccountName}");
-                Console.WriteLine($"Account Balance: {account._accountBalance.ToString("F2", CultureInfo.InvariantCulture)} Kr");
-                Console.WriteLine($"Account ID: {account._id}");
-                Console.WriteLine();
-            }
-        }
-
         // Moves money from one account to another right now.
         // Returns true if the transfer worked, false if it did not.
         // "out message" is a way to send a text back to the caller, so the caller can print it.
+        // Used by ScheduledTransactionService.
         public static bool TryTransfer(int sourceId, int destinationId, double amount, out string message)
         {
             // Only one thread at a time can change balances (the scheduler runs on its own thread).
@@ -130,45 +135,7 @@ namespace Debuggers_Bank.Entities
             }
         }
 
-        public static void TransferMoney()
-        {
-            if (UserAccounts.Count < 2)
-            {
-                Console.WriteLine("At least two accounts are required for a transfer.");
-                return;
-            }
-
-            ShowAccounts();
-
-            Console.Write("Enter the account ID from which to transfer: ");
-            if (!int.TryParse(Console.ReadLine(), out int sourceId))
-            {
-                Console.WriteLine("Invalid source account ID.");
-                return;
-            }
-
-            Console.Write("Enter the destination account ID: ");
-            if (!int.TryParse(Console.ReadLine(), out int destinationId))
-            {
-                Console.WriteLine("Invalid destination account ID.");
-                return;
-            }
-
-            Console.Write("Enter an amount to transfer: ");
-            if (!double.TryParse(
-                    Console.ReadLine(),
-                    NumberStyles.AllowDecimalPoint | NumberStyles.AllowLeadingWhite | NumberStyles.AllowTrailingWhite,
-                    CultureInfo.InvariantCulture,
-                    out double amount))
-            {
-                Console.WriteLine("Enter a valid positive transfer amount.");
-                return;
-            }
-
-            TryTransfer(sourceId, destinationId, amount, out string message);
-            Console.WriteLine(message);
-        }
-
+        // Prints the recorded transfers, or explains when there are none to display.
         public static void ShowTransactionHistory()
         {
             if (TransactionHistory.Count == 0)
@@ -185,5 +152,7 @@ namespace Debuggers_Bank.Entities
                 Console.WriteLine();
             }
         }
+
+
     }
 }
