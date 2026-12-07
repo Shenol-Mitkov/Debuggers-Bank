@@ -8,15 +8,18 @@ namespace Debuggers_Bank.Entities
         private readonly AdminService adminService;
         private readonly AuthenticationService authenticationService;
         private readonly LoanService loanService;
+        private readonly ScheduledTransactionService scheduledTransactionService;
 
         public Menu(
             AdminService adminService,
             AuthenticationService authenticationService,
-            LoanService loanService)
+            LoanService loanService,
+            ScheduledTransactionService scheduledTransactionService)
         {
             this.adminService = adminService;
             this.authenticationService = authenticationService;
             this.loanService = loanService;
+            this.scheduledTransactionService = scheduledTransactionService;
         }
 
         // Shows the pre-login options and opens the banking menu after successful authentication.
@@ -68,7 +71,7 @@ namespace Debuggers_Bank.Entities
                 Console.WriteLine("==============================");
                 Console.WriteLine("1. Create a new account");
                 Console.WriteLine("2. Show all accounts");
-                Console.WriteLine("3. Transfer money between accounts");
+                Console.WriteLine("3. Transfer money between accounts (runs every 15 minutes)");
                 Console.WriteLine("4. Show transaction history");
                 Console.WriteLine("5. Apply for a loan");
                 Console.WriteLine("6. Exit");
@@ -89,7 +92,7 @@ namespace Debuggers_Bank.Entities
                         break;
                     case "3":
                         Console.Clear();
-                        Accounts.TransferMoney();
+                        PromptForScheduledTransfer();
                         PauseForUser();
                         break;
                     case "4":
@@ -113,6 +116,45 @@ namespace Debuggers_Bank.Entities
                         break;
                 }
             }
+        }
+
+        // Asks which accounts and how much, then puts the transfer in the waiting list.
+        // The money does not move now. It moves when the scheduler runs (every 15 minutes).
+        private void PromptForScheduledTransfer()
+        {
+            Console.WriteLine("Transfer money");
+            Accounts.ShowAccounts();
+
+            Console.Write("Enter the account ID from which to transfer: ");
+            int sourceId;
+            // "out _" means: we only want to know if the account exists, we don't need its balance.
+            if (!int.TryParse(Console.ReadLine(), out sourceId) || !Accounts.TryGetAccountBalance(sourceId, out _))
+            {
+                Console.WriteLine("Invalid source account ID.");
+                return;
+            }
+
+            Console.Write("Enter the destination account ID: ");
+            int destinationId;
+            if (!int.TryParse(Console.ReadLine(), out destinationId) || !Accounts.TryGetAccountBalance(destinationId, out _))
+            {
+                Console.WriteLine("Invalid destination account ID.");
+                return;
+            }
+
+            if (sourceId == destinationId)
+            {
+                Console.WriteLine("The source and destination accounts must be different.");
+                return;
+            }
+
+            decimal amount = ReadPositiveAmount("Enter an amount to transfer: ");
+
+            // Schedule expects a double, so we convert the decimal with (double).
+            scheduledTransactionService.Schedule(sourceId, destinationId, (double)amount);
+
+            Console.WriteLine("Your transfer has been added to the queue.");
+            Console.WriteLine("It will be processed within 15 minutes. Check the transaction history to see when it is done.");
         }
 
         // Uses the selected account balance as assets, checks eligibility, then deposits approved funds.

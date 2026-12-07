@@ -138,18 +138,22 @@ namespace Debuggers_Bank.Entities
         // Prints the recorded transfers, or explains when there are none to display.
         public static void ShowTransactionHistory()
         {
-            if (TransactionHistory.Count == 0)
+            // Lock so the scheduler can't add a transaction while we are printing the list.
+            lock (Gate)
             {
-                Console.WriteLine("No transactions have been made.");
-                return;
-            }
-            foreach (var transaction in TransactionHistory)
-            {
-                Console.WriteLine($"Timestamp: {transaction.Timestamp}");
-                Console.WriteLine($"From Account ID: {transaction.FromAccountId} ({transaction.FromAccountName})");
-                Console.WriteLine($"To Account ID: {transaction.ToAccountId} ({transaction.ToAccountName})");
-                Console.WriteLine($"Amount: {transaction.Amount.ToString("F2", CultureInfo.InvariantCulture)} Kr");
-                Console.WriteLine();
+                if (TransactionHistory.Count == 0)
+                {
+                    Console.WriteLine("No transactions have been made.");
+                    return;
+                }
+                foreach (var transaction in TransactionHistory)
+                {
+                    Console.WriteLine($"Timestamp: {transaction.Timestamp}");
+                    Console.WriteLine($"From Account ID: {transaction.FromAccountId} ({transaction.FromAccountName})");
+                    Console.WriteLine($"To Account ID: {transaction.ToAccountId} ({transaction.ToAccountName})");
+                    Console.WriteLine($"Amount: {transaction.Amount.ToString("F2", CultureInfo.InvariantCulture)} Kr");
+                    Console.WriteLine();
+                }
             }
         }
 
