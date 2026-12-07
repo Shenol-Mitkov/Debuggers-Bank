@@ -7,9 +7,6 @@ namespace Debuggers_Bank.Entities
 {
     internal partial class Accounts
     {
-        // Guards balances and history, since scheduled transfers run on a timer thread.
-        private static readonly object Gate = new object();
-
 
         // Displays each account's name, balance, and ID so the user can choose an account.
         public static void ShowAccounts()
@@ -85,75 +82,67 @@ namespace Debuggers_Bank.Entities
         // Used by ScheduledTransactionService.
         public static bool TryTransfer(int sourceId, int destinationId, double amount, out string message)
         {
-            // Only one thread at a time can change balances (the scheduler runs on its own thread).
-            lock (Gate)
+            // You cannot send money to the same account.
+            if (sourceId == destinationId)
             {
-                // You cannot send money to the same account.
-                if (sourceId == destinationId)
-                {
-                    message = "The source and destination accounts must be different.";
-                    return false;
-                }
-
-                // Find the account objects that have these IDs.
-                // Find returns null if no account has that ID.
-                Accounts? source = UserAccounts.Find(account => account._id == sourceId);
-                Accounts? destination = UserAccounts.Find(account => account._id == destinationId);
-
-                if (source is null)
-                {
-                    message = "The source account could not be found.";
-                    return false;
-                }
-
-                if (destination is null)
-                {
-                    message = "The destination account could not be found.";
-                    return false;
-                }
-
-                if (amount <= 0 || double.IsNaN(amount) || double.IsInfinity(amount))
-                {
-                    message = "Enter a valid positive transfer amount.";
-                    return false;
-                }
-
-                if (source._accountBalance < amount)
-                {
-                    message = "Insufficient balance in the source account.";
-                    return false;
-                }
-
-                source._accountBalance -= amount;
-                destination._accountBalance += amount;
-
-                TransactionHistory.Add(new Transaction(DateTimeOffset.Now, source._id, source.AccountName, destination._id, destination.AccountName, amount));
-
-                message = $"Successfully transferred {amount.ToString("F2", CultureInfo.InvariantCulture)} Kr " +
-                          $"from account {sourceId} to account {destinationId}.";
-                return true;
+                message = "The source and destination accounts must be different.";
+                return false;
             }
+
+            // Find the account objects that have these IDs.
+            // Find returns null if no account has that ID.
+            Accounts? source = UserAccounts.Find(account => account._id == sourceId);
+            Accounts? destination = UserAccounts.Find(account => account._id == destinationId);
+
+            if (source is null)
+            {
+                message = "The source account could not be found.";
+                return false;
+            }
+
+            if (destination is null)
+            {
+                message = "The destination account could not be found.";
+                return false;
+            }
+
+            if (amount <= 0 || double.IsNaN(amount) || double.IsInfinity(amount))
+            {
+                message = "Enter a valid positive transfer amount.";
+                return false;
+            }
+
+            if (source._accountBalance < amount)
+            {
+                message = "Insufficient balance in the source account.";
+                return false;
+            }
+
+            source._accountBalance -= amount;
+            destination._accountBalance += amount;
+
+            TransactionHistory.Add(new Transaction(DateTimeOffset.Now, source._id, source.AccountName, destination._id, destination.AccountName, amount));
+
+            message = $"Successfully transferred {amount.ToString("F2", CultureInfo.InvariantCulture)} Kr " +
+                      $"from account {sourceId} to account {destinationId}.";
+            return true;
         }
 
         // Prints the recorded transfers, or explains when there are none to display.
         public static void ShowTransactionHistory()
         {
-            // Lock so the scheduler can't add a transaction while we are printing the list.
-            lock (Gate)
+            if (TransactionHistory.Count == 0)
             {
-                if (TransactionHistory.Count == 0)
-                {
-                    Console.WriteLine("No transactions have been made.");
-                    return;
-                }
-                foreach (var transaction in TransactionHistory)
-                {
-                    Console.WriteLine($"Timestamp: {transaction.Timestamp}");
-                    Console.WriteLine($"From Account ID: {transaction.FromAccountId} ({transaction.FromAccountName})");
-                    Console.WriteLine($"To Account ID: {transaction.ToAccountId} ({transaction.ToAccountName})");
-                    Console.WriteLine($"Amount: {transaction.Amount.ToString("F2", CultureInfo.InvariantCulture)} Kr");
-                    Console.WriteLine();
-                }
+                Console.WriteLine("No transactions have been made.");
+                return;
+            }
+            foreach (var transaction in TransactionHistory)
+            {
+                Console.WriteLine($"Timestamp: {transaction.Timestamp}");
+                Console.WriteLine($"From Account ID: {transaction.FromAccountId} ({transaction.FromAccountName})");
+                Console.WriteLine($"To Account ID: {transaction.ToAccountId} ({transaction.ToAccountName})");
+                Console.WriteLine($"Amount: {transaction.Amount.ToString("F2", CultureInfo.InvariantCulture)} Kr");
+                Console.WriteLine();
             }
         }
 

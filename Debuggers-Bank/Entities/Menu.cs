@@ -65,6 +65,9 @@ namespace Debuggers_Bank.Entities
         {
             while (true)
             {
+                // Every time the menu is shown, run the waiting transfers if 15 minutes have passed.
+                scheduledTransactionService.ProcessIfDue();
+
                 Console.Clear();
                 Console.WriteLine("==============================");
                 Console.WriteLine("       Debuggers Bank");
