@@ -21,10 +21,12 @@ namespace Debuggers_Bank.Services
         private DateTime lastRun;
 
         // Adds a transfer to the waiting list. It is NOT executed yet.
-        public void Schedule(int fromAccountId, int toAccountId, double amount)
+        public void Schedule(User fromUser, int fromAccountId, User toUser, int toAccountId, double amount)
         {
             PendingTransfer transfer = new PendingTransfer();
+            transfer.FromUser = fromUser;
             transfer.FromAccountId = fromAccountId;
+            transfer.ToUser = toUser;
             transfer.ToAccountId = toAccountId;
             transfer.Amount = amount;
             transfer.CreatedAt = DateTime.Now;
@@ -77,7 +79,9 @@ namespace Debuggers_Bank.Services
                 // TryTransfer returns true if it worked.
                 // "out message" gives us back the text message from TryTransfer.
                 bool success = Accounts.TryTransfer(
+                    transfer.FromUser,
                     transfer.FromAccountId,
+                    transfer.ToUser,
                     transfer.ToAccountId,
                     transfer.Amount,
                     out string message);
@@ -96,7 +100,9 @@ namespace Debuggers_Bank.Services
     // It only stores data. It has no methods, just fields.
     internal class PendingTransfer
     {
+        public User FromUser = null!;
         public int FromAccountId;
+        public User ToUser = null!;
         public int ToAccountId;
         public double Amount;
         public DateTime CreatedAt;

@@ -12,6 +12,11 @@ namespace Debuggers_Bank.Services
             users = userList;
         }
 
+        public List<User> GetOtherUsers(User currentUser)
+        {
+            return users.FindAll(user => user != currentUser);
+        }
+
         public User? FindUser(string username)
         {
             foreach (User user in users)

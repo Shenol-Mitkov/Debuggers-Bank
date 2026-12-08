@@ -9,6 +9,7 @@ namespace Debuggers_Bank.Entities
         private readonly AuthenticationService authenticationService;
         private readonly LoanService loanService;
         private readonly ScheduledTransactionService scheduledTransactionService;
+        private User? currentUser;
 
         public Menu(
             AdminService adminService,
@@ -74,7 +75,7 @@ namespace Debuggers_Bank.Entities
                 Console.WriteLine("==============================");
                 Console.WriteLine("1. Create a new account");
                 Console.WriteLine("2. Show all accounts");
-                Console.WriteLine("3. Transfer money between accounts (runs every 15 minutes)");
+                Console.WriteLine("3. Transfer money");
                 Console.WriteLine("4. Show transaction history");
                 Console.WriteLine("5. Apply for a loan");
                 Console.WriteLine("6. Exit");
@@ -85,22 +86,22 @@ namespace Debuggers_Bank.Entities
                 {
                     case "1":
                         Console.Clear();
-                        Accounts.CreateAccount();
+                        Accounts.CreateAccount(CurrentUser);
                         PauseForUser();
                         break;
                     case "2":
                         Console.Clear();
-                        Accounts.ShowAccounts();
+                        Accounts.ShowAccounts(CurrentUser);
                         PauseForUser();
                         break;
                     case "3":
                         Console.Clear();
-                        PromptForScheduledTransfer();
+                        PromptForTransfer();
                         PauseForUser();
                         break;
                     case "4":
                         Console.Clear();
-                        Accounts.ShowTransactionHistory();
+                        Accounts.ShowTransactionHistory(CurrentUser);
                         PauseForUser();
                         break;
                     case "5":
@@ -121,50 +122,135 @@ namespace Debuggers_Bank.Entities
             }
         }
 
-        // Asks which accounts and how much, then puts the transfer in the waiting list.
-        // The money does not move now. It moves when the scheduler runs (every 15 minutes).
-        private void PromptForScheduledTransfer()
+        private User CurrentUser => currentUser ?? throw new InvalidOperationException("No user is currently logged in.");
+
+        private void PromptForTransfer()
         {
-            Console.WriteLine("Transfer money");
-            Accounts.ShowAccounts();
+            while (true)
+            {
+                Console.WriteLine("Transfer money");
+                Console.WriteLine("1. Transfer between my accounts");
+                Console.WriteLine("2. Transfer to another user");
+                Console.WriteLine("3. Back to main menu");
+                Console.Write("Select an option: ");
 
-            Console.Write("Enter the account ID from which to transfer: ");
+                switch (Console.ReadLine()?.Trim())
+                {
+                    case "1":
+                        PromptForScheduledTransfer(CurrentUser);
+                        return;
+                    case "2":
+                        PromptForUserTransfer();
+                        return;
+                    case "3":
+                        return;
+                    default:
+                        Console.WriteLine("Invalid option. Please select 1, 2 or 3.");
+                        break;
+                }
+            }
+        }
+
+        private void PromptForUserTransfer()
+        {
+            List<User> recipients = authenticationService.GetOtherUsers(CurrentUser);
+            if (recipients.Count == 0)
+            {
+                Console.WriteLine("There are no other users to transfer money to.");
+                return;
+            }
+
+            Console.Clear();
+            Console.WriteLine("Transfer to another user");
+            Console.WriteLine("Step 1 of 3: Select a recipient");
+            Console.WriteLine();
+            for (int i = 0; i < recipients.Count; i++)
+            {
+                Console.WriteLine($"{i + 1}. {recipients[i].Username}");
+            }
+
+            int recipientSelection;
+            while (true)
+            {
+                Console.Write("Enter the recipient number: ");
+                if (int.TryParse(Console.ReadLine(), out recipientSelection) &&
+                    recipientSelection >= 1 && recipientSelection <= recipients.Count)
+                {
+                    break;
+                }
+
+                Console.WriteLine("Select a valid recipient number.");
+            }
+
+            User recipient = recipients[recipientSelection - 1];
+            PromptForScheduledTransfer(recipient);
+        }
+
+        // The money moves when the scheduler processes the transfer, within 15 minutes.
+        private void PromptForScheduledTransfer(User destinationUser)
+        {
             int sourceId;
-            // "out _" means: we only want to know if the account exists, we don't need its balance.
-            if (!int.TryParse(Console.ReadLine(), out sourceId) || !Accounts.TryGetAccountBalance(sourceId, out _))
-            {
-                Console.WriteLine("Invalid source account ID.");
-                return;
-            }
-
-            Console.Write("Enter the destination account ID: ");
             int destinationId;
-            if (!int.TryParse(Console.ReadLine(), out destinationId) || !Accounts.TryGetAccountBalance(destinationId, out _))
+            if (CurrentUser == destinationUser)
             {
-                Console.WriteLine("Invalid destination account ID.");
-                return;
+                Console.WriteLine("Select the account to transfer from:");
+                Accounts.ShowAccounts(CurrentUser);
+                sourceId = PromptForAccountId(CurrentUser, "Enter your source account ID: ");
+
+                Console.WriteLine("Select the account to transfer to:");
+                Accounts.ShowAccounts(destinationUser);
+                destinationId = PromptForAccountId(destinationUser, "Enter the destination account ID: ");
+            }
+            else
+            {
+                Console.Clear();
+                Console.WriteLine($"Transfer to {destinationUser.Username}");
+                Console.WriteLine("Step 2 of 3: Select their destination account");
+                Console.WriteLine();
+                Accounts.ShowAccounts(destinationUser);
+                destinationId = PromptForAccountId(destinationUser, "Enter the destination account ID: ");
+
+                Console.Clear();
+                Console.WriteLine($"Transfer to {destinationUser.Username}");
+                Console.WriteLine("Step 3 of 3: Select your source account");
+                Console.WriteLine();
+                Accounts.ShowAccounts(CurrentUser);
+                sourceId = PromptForAccountId(CurrentUser, "Enter your source account ID: ");
             }
 
-            if (sourceId == destinationId)
+            if (CurrentUser == destinationUser && sourceId == destinationId)
             {
                 Console.WriteLine("The source and destination accounts must be different.");
                 return;
             }
 
             decimal amount = ReadPositiveAmount("Enter an amount to transfer: ");
-
-            // Schedule expects a double, so we convert the decimal with (double).
-            scheduledTransactionService.Schedule(sourceId, destinationId, (double)amount);
+            scheduledTransactionService.Schedule(CurrentUser, sourceId, destinationUser, destinationId, (double)amount);
 
             Console.WriteLine("Your transfer has been added to the queue.");
             Console.WriteLine("It will be processed within 15 minutes. Check the transaction history to see when it is done.");
+        }
+
+        private static int PromptForAccountId(User user, string prompt)
+        {
+            while (true)
+            {
+                Console.Write(prompt);
+                if (int.TryParse(Console.ReadLine(), out int accountId) &&
+                    Accounts.TryGetAccountBalance(user, accountId, out _))
+                {
+                    return accountId;
+                }
+
+                Console.WriteLine("Enter a valid account ID from the list.");
+            }
         }
 
         // Uses the selected account balance as assets, checks eligibility, then deposits approved funds.
         private void PromptForLoan()
         {
             Console.WriteLine("Loan application");
-            Accounts.ShowAccounts();
+            Accounts.ShowAccounts(CurrentUser);
 
             int accountId;
             decimal totalAssets;
@@ -172,7 +258,7 @@ namespace Debuggers_Bank.Entities
             {
                 Console.Write("Enter the ID of the account for the loan: ");
                 if (int.TryParse(Console.ReadLine(), out accountId) &&
-                    Accounts.TryGetAccountBalance(accountId, out totalAssets))
+                    Accounts.TryGetAccountBalance(CurrentUser, accountId, out totalAssets))
                 {
                     break;
                 }
@@ -190,7 +276,7 @@ namespace Debuggers_Bank.Entities
             if (loanService.CanApproveLoan(totalAssets, existingDebt, requestedLoan))
             {
                 decimal interestRate = loanService.CalculateInterestRate(requestedLoan);
-                if (Accounts.DepositLoan(accountId, requestedLoan))
+                if (Accounts.DepositLoan(CurrentUser, accountId, requestedLoan))
                 {
                     Console.WriteLine($"Your loan is approved at an annual interest rate of {interestRate:P0}, and the funds have been added to the selected account.");
                 }
@@ -269,6 +355,7 @@ namespace Debuggers_Bank.Entities
 
                 if (authenticationService.Login(username, password))
                 {
+                    currentUser = authenticationService.FindUser(username);
                     return true;
                 }
 

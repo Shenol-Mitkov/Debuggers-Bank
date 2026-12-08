@@ -54,6 +54,7 @@ namespace Debuggers_Bank.Services
                 return;
             }
             User user = new User(username, password);
+            Accounts.CreateDefaultAccounts(user);
             users.Add(user);
 
             Console.WriteLine("User created successfully!");

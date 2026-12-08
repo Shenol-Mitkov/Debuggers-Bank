@@ -8,6 +8,7 @@ namespace Debuggers_Bank.Entities
     {
         public string Username { get; set; }
         public string Password { get; set; }
+        public List<Accounts> BankAccounts { get; } = new List<Accounts>();
         public int FailedLoginAttempts { get; set; }
         public bool IsLocked { get; set; }
 

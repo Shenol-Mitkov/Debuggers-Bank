@@ -8,28 +8,23 @@ namespace Debuggers_Bank.Entities
 {
     internal partial class Accounts
     {
-        private static readonly List<Accounts> UserAccounts = new List<Accounts>();
-
-        static Accounts()
-        {
-            new Accounts("Main account", 1000, 1);
-            new Accounts("Investment Account", 3120, 2);
-            new TravelAccount("Travel Account", 2500, 3);
-            
-            
-        }
-
         private readonly int _id;
         private double _accountBalance;
 
         public string AccountName { get; set; }
 
-        public Accounts(string accountname, double accountbalance, int id)
+        private Accounts(string accountname, double accountbalance, int id)
         {
             AccountName = accountname;
             _accountBalance = accountbalance;
             _id = id;
-            UserAccounts.Add(this);
+        }
+
+        public static void CreateDefaultAccounts(User user)
+        {
+            user.BankAccounts.Add(new Accounts("Main account", 1000, 1));
+            user.BankAccounts.Add(new Accounts("Investment Account", 3120, 2));
+            user.BankAccounts.Add(new TravelAccount("Travel Account", 2500, 3));
         }
 
         private sealed class TravelAccount : Accounts
@@ -45,7 +40,7 @@ namespace Debuggers_Bank.Entities
             }
         }
 
-        private sealed record Transaction(DateTimeOffset Timestamp, string Type, string Details, double Amount);
+        private sealed record Transaction(DateTimeOffset Timestamp, string Type, string Details, double Amount, User Owner);
 
         private static readonly List<Transaction> TransactionHistory = new List<Transaction>();
 

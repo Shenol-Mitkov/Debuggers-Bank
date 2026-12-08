@@ -11,9 +11,9 @@ namespace Debuggers_Bank.Entities
        
 
         // Returns an account balance for loan calculations, or false if the ID or balance is invalid.
-        public static bool TryGetAccountBalance(int accountId, out decimal balance)
+        public static bool TryGetAccountBalance(User user, int accountId, out decimal balance)
         {
-            Accounts? account = UserAccounts.Find(account => account._id == accountId);
+            Accounts? account = user.BankAccounts.Find(account => account._id == accountId);
             if (account is null ||
                 !decimal.TryParse(
                     account._accountBalance.ToString("R", CultureInfo.InvariantCulture),
@@ -29,14 +29,14 @@ namespace Debuggers_Bank.Entities
         }
 
         // Adds approved loan funds to the selected account after checking the amount and overflow.
-        public static bool DepositLoan(int accountId, decimal amount)
+        public static bool DepositLoan(User user, int accountId, decimal amount)
         {
-            if (amount <= 0 || !TryGetAccountBalance(accountId, out decimal balance))
+            if (amount <= 0 || !TryGetAccountBalance(user, accountId, out decimal balance))
             {
                 return false;
             }
 
-            Accounts account = UserAccounts.Find(account => account._id == accountId)!;
+            Accounts account = user.BankAccounts.Find(account => account._id == accountId)!;
             if (amount > decimal.MaxValue - balance)
             {
                 return false;
@@ -51,23 +51,23 @@ namespace Debuggers_Bank.Entities
 
             account._accountBalance = updatedBalanceAsDouble;
             string details = $"Loan deposited into Account ID: {account._id} ({account.AccountName})";
-            TransactionHistory.Add(new Transaction(DateTimeOffset.Now, "Loan", details, (double)amount));
+            TransactionHistory.Add(new Transaction(DateTimeOffset.Now, "Loan", details, (double)amount, user));
             return true;
         }
 
 
 
         // Validates both accounts and the transfer amount before updating balances and recording history.
-        public static void TransferMoney()
+        public static void TransferMoney(User user)
 
         {
-            if (UserAccounts.Count < 2)
+            if (user.BankAccounts.Count < 2)
             {
                 Console.WriteLine("At least two accounts are required for a transfer.");
                 return;
             }
 
-            ShowAccounts();
+            ShowAccounts(user);
 
             Console.Write("Enter the account ID from which to transfer: ");
             if (!int.TryParse(Console.ReadLine(), out int sourceId))
@@ -83,8 +83,8 @@ namespace Debuggers_Bank.Entities
                 return;
             }
 
-            Accounts? source = UserAccounts.Find(account => account._id == sourceId);
-            Accounts? destination = UserAccounts.Find(account => account._id == destinationId);
+            Accounts? source = user.BankAccounts.Find(account => account._id == sourceId);
+            Accounts? destination = user.BankAccounts.Find(account => account._id == destinationId);
 
             if (source is null)
             {
@@ -124,12 +124,11 @@ namespace Debuggers_Bank.Entities
                 return;
             }
 
-            source._accountBalance -= amount;
-            destination._accountBalance += amount;
-
-            string details = $"From Account ID: {source._id} ({source.AccountName}); " +
-                             $"To Account ID: {destination._id} ({destination.AccountName})";
-            TransactionHistory.Add(new Transaction(DateTimeOffset.Now, "Transfer", details, amount));
+            if (!TryTransfer(user, sourceId, user, destinationId, amount, out string message))
+            {
+                Console.WriteLine(message);
+                return;
+            }
 
 
 
