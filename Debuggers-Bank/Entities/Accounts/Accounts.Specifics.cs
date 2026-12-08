@@ -50,6 +50,8 @@ namespace Debuggers_Bank.Entities
             }
 
             account._accountBalance = updatedBalanceAsDouble;
+            string details = $"Loan deposited into Account ID: {account._id} ({account.AccountName})";
+            TransactionHistory.Add(new Transaction(DateTimeOffset.Now, "Loan", details, (double)amount));
             return true;
         }
 
@@ -125,9 +127,11 @@ namespace Debuggers_Bank.Entities
             source._accountBalance -= amount;
             destination._accountBalance += amount;
 
-            TransactionHistory.Add(new Transaction(DateTimeOffset.Now, source._id, source.AccountName, destination._id, destination.AccountName, amount));
+            string details = $"From Account ID: {source._id} ({source.AccountName}); " +
+                             $"To Account ID: {destination._id} ({destination.AccountName})";
+            TransactionHistory.Add(new Transaction(DateTimeOffset.Now, "Transfer", details, amount));
 
-            
+
 
             Console.WriteLine(
                 $"Successfully transferred {amount.ToString("F2", CultureInfo.InvariantCulture)} Kr " +

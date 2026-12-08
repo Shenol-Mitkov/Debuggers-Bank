@@ -45,7 +45,7 @@ namespace Debuggers_Bank.Entities
             }
         }
 
-        private sealed record Transaction(DateTimeOffset Timestamp, int FromAccountId, string FromAccountName, int ToAccountId, string ToAccountName, double Amount);
+        private sealed record Transaction(DateTimeOffset Timestamp, string Type, string Details, double Amount);
 
         private static readonly List<Transaction> TransactionHistory = new List<Transaction>();
 

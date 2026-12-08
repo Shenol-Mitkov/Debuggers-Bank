@@ -121,14 +121,16 @@ namespace Debuggers_Bank.Entities
             source._accountBalance -= amount;
             destination._accountBalance += amount;
 
-            TransactionHistory.Add(new Transaction(DateTimeOffset.Now, source._id, source.AccountName, destination._id, destination.AccountName, amount));
+            string details = $"From Account ID: {source._id} ({source.AccountName}); " +
+                             $"To Account ID: {destination._id} ({destination.AccountName})";
+            TransactionHistory.Add(new Transaction(DateTimeOffset.Now, "Transfer", details, amount));
 
             message = $"Successfully transferred {amount.ToString("F2", CultureInfo.InvariantCulture)} Kr " +
                       $"from account {sourceId} to account {destinationId}.";
             return true;
         }
 
-        // Prints the recorded transfers, or explains when there are none to display.
+        // Prints recorded transfers and loans, or explains when there are none to display.
         public static void ShowTransactionHistory()
         {
             if (TransactionHistory.Count == 0)
@@ -139,8 +141,8 @@ namespace Debuggers_Bank.Entities
             foreach (var transaction in TransactionHistory)
             {
                 Console.WriteLine($"Timestamp: {transaction.Timestamp}");
-                Console.WriteLine($"From Account ID: {transaction.FromAccountId} ({transaction.FromAccountName})");
-                Console.WriteLine($"To Account ID: {transaction.ToAccountId} ({transaction.ToAccountName})");
+                Console.WriteLine($"Type: {transaction.Type}");
+                Console.WriteLine(transaction.Details);
                 Console.WriteLine($"Amount: {transaction.Amount.ToString("F2", CultureInfo.InvariantCulture)} Kr");
                 Console.WriteLine();
             }
