@@ -29,12 +29,27 @@ namespace Debuggers_Bank.Services
 
         public void CreateDefaultUsers()
         {
-            CreateUser("Shenol", "shenol123");
-            CreateUser("Omar", "omar123");
-            CreateUser("Farid", "farid 123");
+            CreateUserInternal("Shenol", "shenol123");
+            CreateUserInternal("Omar", "omar123");
+            CreateUserInternal("Farid", "farid 123");
+
+            User admin = new User("Admin", "admin123");
+            admin.Role = UserRole.Admin;
+            users.Add(admin);
+            
         }
 
-        public void CreateUser(string username, string password)
+        public void CreateUser(User currentUser, string username, string password)
+        {
+            if (currentUser.Role != UserRole.Admin)
+            {
+                Console.WriteLine("Access denied! Only administrators can create users.");
+                return;
+            }
+            CreateUserInternal(username, password);
+        }
+
+        private void CreateUserInternal(string username, string password)
         {
             if (string.IsNullOrWhiteSpace(username))
             {
