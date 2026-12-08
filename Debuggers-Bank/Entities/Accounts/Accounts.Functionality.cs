@@ -28,24 +28,24 @@ namespace Debuggers_Bank.Entities
 
 
 
-        // Collects and validates account details before adding the new account to its owner's list.
+        // Collects the account type and details before adding the new account to its owner's list.
         public static void CreateAccount(User user)
         {
-            Console.Write("Would you like to create a new account? (y/n) ");
-            ConsoleKeyInfo keyInfo;
-            do
-            {
-                keyInfo = Console.ReadKey(true);
-                if (keyInfo.Key != ConsoleKey.Y && keyInfo.Key != ConsoleKey.N)
-                {
-                    Console.Write("Please press y or n: ");
-                }
-            }
-            while (keyInfo.Key != ConsoleKey.Y && keyInfo.Key != ConsoleKey.N);
+            Console.WriteLine("Create a new account");
+            Console.WriteLine("1. Standard account");
+            Console.WriteLine("2. Savings account");
+            Console.WriteLine("3. Cancel");
+            Console.Write("Select an option: ");
 
-            Console.WriteLine(keyInfo.KeyChar);
-            if (keyInfo.Key == ConsoleKey.N)
+            string? selection = Console.ReadLine()?.Trim();
+            if (selection == "3")
             {
+                return;
+            }
+
+            if (selection != "1" && selection != "2")
+            {
+                Console.WriteLine("Invalid account type selection.");
                 return;
             }
 
@@ -70,9 +70,17 @@ namespace Debuggers_Bank.Entities
             }
 
             int id = user.BankAccounts.Count + 1;
-            user.BankAccounts.Add(new Accounts(accountName, accountBalance, id));
-            Console.WriteLine("Account created successfully.");
-
+            if (selection == "1")
+            {
+                user.BankAccounts.Add(new Accounts(accountName, accountBalance, id));
+                Console.WriteLine("Account created successfully.");
+            }
+            else
+            {
+                user.BankAccounts.Add(new SavingsAccount(accountName, accountBalance, id));
+                Console.WriteLine("Savings account created successfully.");
+                Console.WriteLine($"Annual interest rate: {SavingsAccountAnnualInterestRatePercent.ToString("F2", CultureInfo.InvariantCulture)}%");
+            }
             Console.WriteLine();
         }
 
@@ -105,6 +113,9 @@ namespace Debuggers_Bank.Entities
                 message = "The destination account could not be found.";
                 return false;
             }
+
+            source.ApplyAccruedInterest(DateTimeOffset.UtcNow);
+            destination.ApplyAccruedInterest(DateTimeOffset.UtcNow);
 
             if (amount <= 0 || double.IsNaN(amount) || double.IsInfinity(amount))
             {

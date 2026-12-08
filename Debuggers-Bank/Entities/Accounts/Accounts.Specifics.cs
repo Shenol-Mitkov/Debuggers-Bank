@@ -14,8 +14,14 @@ namespace Debuggers_Bank.Entities
         public static bool TryGetAccountBalance(User user, int accountId, out decimal balance)
         {
             Accounts? account = user.BankAccounts.Find(account => account._id == accountId);
-            if (account is null ||
-                !decimal.TryParse(
+            if (account is null)
+            {
+                balance = 0;
+                return false;
+            }
+
+            account.ApplyAccruedInterest(DateTimeOffset.UtcNow);
+            if (!decimal.TryParse(
                     account._accountBalance.ToString("R", CultureInfo.InvariantCulture),
                     NumberStyles.Float,
                     CultureInfo.InvariantCulture,
@@ -104,6 +110,9 @@ namespace Debuggers_Bank.Entities
                 return;
             }
 
+            source.ApplyAccruedInterest(DateTimeOffset.UtcNow);
+            destination.ApplyAccruedInterest(DateTimeOffset.UtcNow);
+
             Console.Write("Enter an amount to transfer: ");
             if (!double.TryParse(
                     Console.ReadLine(),
@@ -139,6 +148,7 @@ namespace Debuggers_Bank.Entities
 
         public virtual void ShowAccountBalance()
         {
+            ApplyAccruedInterest(DateTimeOffset.UtcNow);
             Console.WriteLine($"Account Balance: {_accountBalance.ToString("F2", CultureInfo.InvariantCulture)} Kr");
         }
 
