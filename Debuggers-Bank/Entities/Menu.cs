@@ -33,8 +33,7 @@ namespace Debuggers_Bank.Entities
                 Console.WriteLine("       Debuggers Bank");
                 Console.WriteLine("==============================");
                 Console.WriteLine("1. Log in");
-                Console.WriteLine("2. Create a user");
-                Console.WriteLine("3. Exit");
+                Console.WriteLine("2. Exit");
                 Console.Write("Select an option: ");
 
                 switch (Console.ReadLine()?.Trim())
@@ -42,19 +41,23 @@ namespace Debuggers_Bank.Entities
                     case "1":
                         if (PromptForLogin())
                         {
-                            ShowBankMenu();
-                            return;
+                            if (CurrentUser.Role == UserRole.Admin)
+                            {
+                                ShowAdminMenu();
+                            }
+                            else
+                            {
+                                ShowBankMenu();
+                                return;
+                            }
+
                         }
-                        break;
+                        break;                
                     case "2":
-                        PromptToCreateUser();
-                        PauseForUser();
-                        break;
-                    case "3":
                         Console.WriteLine("Thank you for using Debuggers Bank!");
                         return;
                     default:
-                        Console.WriteLine("Invalid option. Please select 1, 2 or 3.");
+                        Console.WriteLine("Invalid option.Please select 1 or 2 .");
                         PauseForUser();
                         break;
                 }
@@ -62,6 +65,40 @@ namespace Debuggers_Bank.Entities
         }
 
         // Routes each logged-in user's selection to the corresponding account or loan operation.
+
+        private void ShowAdminMenu()
+        {
+            while (true)
+            {
+                Console.Clear();
+                Console.WriteLine("==============================");
+                Console.WriteLine("          Admin Menu");
+                Console.WriteLine("==============================");
+                Console.WriteLine("1. Create a user");
+                Console.WriteLine("2. Log out");
+                Console.WriteLine("==============================");
+                Console.Write("Select an option: ");
+
+                switch (Console.ReadLine()?.Trim())
+                {
+                    case "1":
+                        Console.Clear();
+                        PromptToCreateUser();
+                        PauseForUser();
+                        break;
+
+                    case "2":
+                        currentUser = null;
+                        return;
+
+                    default:
+                        Console.WriteLine("Invalid option.Please select 1 or 2.");
+                        PauseForUser();
+                        break;
+                }
+
+            }
+        }
         private void ShowBankMenu()
         {
             while (true)
@@ -331,7 +368,7 @@ namespace Debuggers_Bank.Entities
             Console.Write("Password: ");
             string password = Console.ReadLine() ?? string.Empty;
 
-            adminService.CreateUser(username, password);
+            adminService.CreateUser(CurrentUser, username, password);
         }
 
         // Collects credentials and retries until login succeeds or the user returns to the previous menu.
