@@ -174,6 +174,7 @@ namespace Debuggers_Bank.Entities
                 switch (Console.ReadLine()?.Trim())
                 {
                     case "1":
+                        Console.Clear();
                         PromptForScheduledTransfer(CurrentUser);
                         return;
                     case "2":
