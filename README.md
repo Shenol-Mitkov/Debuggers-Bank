@@ -45,6 +45,9 @@ dotnet run
 | `ExchangeRate` | Data for one exchange rate: from currency, to currency, rate and when it was updated. |
 
 
+## UML
+See [Docs/UML-Scheduler.md](Debuggers-Bank/Docs/UML-Scheduler.md) for the class diagram and sequence diagram.
+
 ## Team
 - Shenol
 - Omar
