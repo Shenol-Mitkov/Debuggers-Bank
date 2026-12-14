@@ -6,10 +6,10 @@ namespace Debuggers_Bank.Services
 {
     internal class LoanService
     {
-        private const decimal LoanMultiplier = 5m;
-        private const decimal InterestRateThreshold = 10_000m;
-        private const decimal StandardInterestRate = 0.05m;
-        private const decimal HighInterestRate = 0.07m;
+        private const decimal LoanMultiplier = 5m; // Multiplier for calculating maximum debt based on total assets
+        private const decimal InterestRateThreshold = 10_000m; // Threshold for determining interest rate
+        private const decimal StandardInterestRate = 0.05m; // 5% interest rate for loans up to 10,000kr
+        private const decimal HighInterestRate = 0.07m; // 7% interest rate for loans above 10,000kr
 
         public decimal CalculateInterestRate(decimal requestedLoan)
         {
@@ -59,6 +59,7 @@ namespace Debuggers_Bank.Services
             decimal availableLoan = CalculateAvailableLoan(totalAssets,existingDebt);
             return requestedLoan <= availableLoan;
         }
+        
     }
 }
 
