@@ -89,10 +89,3 @@ classDiagram
     User --> UserRole : has
 ```
 
-            Note over Scheduler: Do nothing
-        end
-    end
-
-    Customer->>Menu: 4. Show transaction history
-    Menu->>Accounts: ShowTransactionHistory(currentUser)
-```
