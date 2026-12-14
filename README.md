@@ -46,7 +46,7 @@ dotnet run
 
 
 ## UML
-See [Docs/UML-Scheduler.md](Debuggers-Bank/Docs/UML-Scheduler.md) for the class diagram and sequence diagram.
+See [Docs/UML-Scheduler.md](Debuggers-Bank/Docs/UML-Scheduler.md) for the class diagram
 
 ## Scrum board
 Our Trello board: https://trello.com/b/sKdhXBKG/debuggersbank
