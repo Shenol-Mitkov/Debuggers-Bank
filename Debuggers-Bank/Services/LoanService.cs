@@ -59,7 +59,7 @@ namespace Debuggers_Bank.Services
             decimal availableLoan = CalculateAvailableLoan(totalAssets,existingDebt);
             return requestedLoan <= availableLoan;
         }
-        
+
     }
 }
 
