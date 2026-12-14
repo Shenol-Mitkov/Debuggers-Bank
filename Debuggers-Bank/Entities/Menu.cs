@@ -29,8 +29,18 @@ namespace Debuggers_Bank.Entities
             while (true)
             {
                 Console.Clear();
-                Console.WriteLine("==============================");
-                Console.WriteLine("       Debuggers Bank");
+
+                // Print the bank logo.
+                // The @ before the string makes it a "verbatim string":
+                // backslashes (\) are printed as they are, and the text can span several lines.
+                Console.WriteLine(@"
+ ____         _                                               ____                 _
+|  _ \   ___ | |__   _   _   __ _   __ _   ___  _ __  ___    | __ )   __ _  _ __  | | __
+| | | | / _ \| '_ \ | | | | / _` | / _` | / _ \| '__|/ __|   |  _ \  / _` || '_ \ | |/ /
+| |_| ||  __/| |_) || |_| || (_| || (_| ||  __/| |   \__ \   | |_) || (_| || | | ||   <
+|____/  \___||_.__/  \__,_| \__, | \__, | \___||_|   |___/   |____/  \__,_||_| |_||_|\_\
+                            |___/  |___/
+");
                 Console.WriteLine("==============================");
                 Console.WriteLine("1. Log in");
                 Console.WriteLine("2. Exit");
